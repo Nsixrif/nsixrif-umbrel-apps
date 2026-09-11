@@ -1,0 +1,77 @@
+{
+  "webServerPort": 3000,
+  "title": "GSS Miners",
+  "cookieMaxAge": 3600,
+  "disableAuthentication": true,
+  "disableSettings": false,
+  "disableConfigurations": false,
+  "goslimstratumPoolsEnabled": false,
+  "cryptNodesEnabled": false,
+  "logging": {
+    "level": "info",
+    "logToFile": true,
+    "logFilePath": "/app/logs/gssm.log",
+    "maxSizeMb": 20,
+    "maxAgeDays": 30,
+    "maxBackups": 10,
+    "compress": false
+  },
+  "miners": [],
+  "goslimstratumPools": [],
+  "cryptoNodes": [],
+  "thresholds": {
+    "miners": {
+      "avalonq": {
+        "performance": {
+          "critical": 80,
+          "warning": 95
+        },
+        "rejectRate": {
+          "critical": 1,
+          "warning": 0.01
+        },
+        "temperature": {
+          "critical": 85,
+          "warning": 70
+        }
+      },
+      "axeos": {
+        "chipError": {
+          "critical": 5,
+          "warning": 2
+        },
+        "fanSpeed": {
+          "critical": 100,
+          "warning": 90
+        },
+        "performance": {
+          "critical": 80,
+          "warning": 95
+        },
+        "temperature": {
+          "critical": 80,
+          "warning": 65
+        }
+      },
+      "canaan": {
+        "performance": {
+          "critical": 80,
+          "warning": 95
+        },
+        "rejectRate": {
+          "critical": 1,
+          "warning": 0.01
+        },
+        "temperature": {
+          "critical": 85,
+          "warning": 70
+        }
+      }
+    }
+  },
+  "refresh_intervals": {
+    "miners": 60,
+    "pools": 120,
+    "nodes": 120
+  }
+}

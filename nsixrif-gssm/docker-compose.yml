@@ -1,0 +1,95 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Umbrel reverse proxy -> GSSM container.
+      # GSSM keeps port 3000 inside its Docker network; it is NOT bound
+      # directly to host port 3000.
+      APP_HOST: nsixrif-gssm_server_1
+      APP_PORT: 3000
+
+  init_config:
+    image: alpine:3.22
+    user: "0:0"
+    restart: "no"
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/config
+      - ${APP_DATA_DIR}/data/logs:/logs
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        mkdir -p /config /logs
+        if [ ! -f /config/config.json ]; then
+          cat > /config/config.json <<'EOF'
+        {
+          "webServerPort": 3000,
+          "title": "GSS Miners",
+          "cookieMaxAge": 3600,
+          "disableAuthentication": true,
+          "disableSettings": false,
+          "disableConfigurations": false,
+          "goslimstratumPoolsEnabled": false,
+          "cryptNodesEnabled": false,
+          "logging": {
+            "level": "info",
+            "logToFile": true,
+            "logFilePath": "/app/logs/gssm.log",
+            "maxSizeMb": 20,
+            "maxAgeDays": 30,
+            "maxBackups": 10,
+            "compress": false
+          },
+          "miners": [],
+          "goslimstratumPools": [],
+          "cryptoNodes": [],
+          "thresholds": {
+            "miners": {
+              "avalonq": {
+                "performance": {"critical": 80, "warning": 95},
+                "rejectRate": {"critical": 1, "warning": 0.01},
+                "temperature": {"critical": 85, "warning": 70}
+              },
+              "axeos": {
+                "chipError": {"critical": 5, "warning": 2},
+                "fanSpeed": {"critical": 100, "warning": 90},
+                "performance": {"critical": 80, "warning": 95},
+                "temperature": {"critical": 80, "warning": 65}
+              },
+              "canaan": {
+                "performance": {"critical": 80, "warning": 95},
+                "rejectRate": {"critical": 1, "warning": 0.01},
+                "temperature": {"critical": 85, "warning": 70}
+              }
+            }
+          },
+          "refresh_intervals": {
+            "miners": 60,
+            "pools": 120,
+            "nodes": 120
+          }
+        }
+        EOF
+        fi
+
+  server:
+    image: ghcr.io/mmfpsolutions/gssm:latest
+    init: true
+    restart: on-failure
+    stop_grace_period: 2m
+    depends_on:
+      init_config:
+        condition: service_completed_successfully
+    environment:
+      TZ: America/Boise
+      PORT: "3000"
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/app/config
+      - ${APP_DATA_DIR}/data/logs:/app/logs
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
