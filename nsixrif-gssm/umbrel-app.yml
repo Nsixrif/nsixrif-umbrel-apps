@@ -4,7 +4,7 @@ id: nsixrif-gssm
 category: bitcoin
 
 name: GSS Miners
-version: "3.1.3"
+version: "3.1.3-2"
 
 tagline: Monitor Bitaxe, Avalon Q, and other Bitcoin miners
 
@@ -35,4 +35,12 @@ defaultPassword: ""
 submitter: Nsixrif
 submission: https://github.com/Nsixrif/nsixrif-umbrel-apps
 
-releaseNotes: ""
+releaseNotes: >-
+  Packaging cleanup for GSS Miners 3.1.3.
+
+  - Pins the tested GSSM Docker image by SHA-256 digest
+  - Fixes persistent config and log ownership
+  - Prevents config.json from being created as root-owned
+  - Keeps GSSM behind the Umbrel app proxy
+  - No direct host mapping for GSSM port 3000
+  - Confirmed working with Bitaxe/AxeOS and Avalon Q/Canaan
