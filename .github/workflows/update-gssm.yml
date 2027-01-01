@@ -78,16 +78,17 @@ jobs:
           manifest = m.read_text()
 
           def bump(x):
-              return x[1] + str(int(x[2]) + 1) + x[3]
+              revision = int(x[2] or 0) + 1
+              return x[1] + "-" + str(revision) + x[3]
 
           manifest, n = re.subn(
-              r"""(?m)^(version:[ \t]*["']?v?\d+\.\d+\.)(\d+)(["']?[ \t]*(?:#.*)?)$""",
+              r"""(?m)^(version:[ \t]*["']?v?\d+\.\d+\.\d+)(?:-(\d+))?(["']?[ \t]*(?:#.*)?)$""",
               bump,
               manifest
           )
 
           if n != 1:
-              sys.exit("Expected a three-part package version")
+              sys.exit("Unable to parse Umbrel package version")
 
           notes = (
               "releaseNotes: |\n"
