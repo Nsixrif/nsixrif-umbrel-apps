@@ -122,7 +122,7 @@ services:
         fi
 
   server:
-    image: ghcr.io/mmfpsolutions/gssm@sha256:2e36b9513d1bf62d074e80eba7a140098237986a96046fffa56cbfce7c402c30
+    image: ghcr.io/mmfpsolutions/gssm@sha256:f05ee20c35def7d2efd332878f7fda7b7fddefe84a5ac000340badc6720f81aa
 
     init: true
     restart: on-failure
