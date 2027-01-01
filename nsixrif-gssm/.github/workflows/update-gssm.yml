@@ -1,1 +1,130 @@
+name: Update GSSM
 
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 10 * * *'
+
+permissions:
+  contents: write
+
+concurrency: gssm-update
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Check for GSSM updates
+        working-directory: nsixrif-gssm
+        run: |
+          set -euo pipefail
+
+          image="ghcr.io/mmfpsolutions/gssm"
+
+          echo "Checking latest GSSM image..."
+
+          digest=$(docker buildx imagetools inspect "$image:latest" \
+            | awk '$1=="Digest:" {print $2}')
+
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+
+          echo "Latest digest: $digest"
+
+          echo "Registry digest $digest" >> "$GITHUB_STEP_SUMMARY"
+
+          if grep -Fq "$image@$digest" docker-compose.yml; then
+            echo "GSSM is already current."
+            echo "Already current" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          echo "New GSSM image detected."
+
+          branch="update-gssm-${digest:7:16}"
+
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+
+          if git ls-remote --exit-code --heads origin "$branch"; then
+            echo "Update branch already exists."
+            echo "[Review existing branch]($url)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          python3 - "$digest" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          digest = sys.argv[1]
+
+          c = Path("docker-compose.yml")
+          m = Path("umbrel-app.yml")
+
+          compose, n = re.subn(
+              r'(?m)^(\s*image:\s*ghcr\.io/mmfpsolutions/gssm@)sha256:[a-f0-9]{64}',
+              lambda x: x[1] + digest,
+              c.read_text()
+          )
+
+          if n != 1:
+              sys.exit("Expected one pinned GSSM image")
+
+          manifest = m.read_text()
+
+          def bump(x):
+              return x[1] + str(int(x[2]) + 1) + x[3]
+
+          manifest, n = re.subn(
+              r"""(?m)^(version:[ \t]*["']?v?\d+\.\d+\.)(\d+)(["']?[ \t]*(?:#.*)?)$""",
+              bump,
+              manifest
+          )
+
+          if n != 1:
+              sys.exit("Expected a three-part package version")
+
+          notes = (
+              "releaseNotes: |\n"
+              "  Updated GSS Miners to the latest Docker image.\n"
+              "  Image digest: " + digest + "\n"
+          )
+
+          pattern = r'(?m)^releaseNotes:.*\n(?:[ \t]+.*\n|\n)*'
+
+          manifest, n = re.subn(
+              pattern,
+              notes,
+              manifest.rstrip() + "\n"
+          )
+
+          if not n:
+              manifest += notes
+
+          c.write_text(compose)
+          m.write_text(manifest)
+
+          print("Docker Compose and Umbrel manifest updated.")
+          PY
+
+          ruby -ryaml -e 'ARGV.each { |f| YAML.parse_file(f) }' \
+            docker-compose.yml umbrel-app.yml
+
+          git switch -c "$branch"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add docker-compose.yml umbrel-app.yml
+
+          git commit -m "Update GSSM to $digest"
+
+          git push origin "$branch"
+
+          echo "[Review changes and open pull request]($url)" \
+            >> "$GITHUB_STEP_SUMMARY"
